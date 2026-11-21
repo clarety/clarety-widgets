@@ -89,6 +89,7 @@ export class _CaseWidgetRoot extends React.Component {
       addressFinderCountry: this.props.addressFinderCountry,
       loqateKey:            this.props.loqateKey,
       loqateCountry:        this.props.loqateCountry,
+      mainSiteUrl:          this.props.mainSiteUrl,
     });
 
     this.props.initTrackingData(this.props);
