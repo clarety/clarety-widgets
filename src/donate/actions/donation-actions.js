@@ -3,6 +3,7 @@ import { getFormData, getSetting } from 'shared/selectors';
 import { setFormData } from 'form/actions';
 import { getStoreUid, getSelectedOffer } from 'donate/selectors';
 import { types } from 'donate/actions';
+import { dispatchGoogleEcommerceEvent } from 'donate/actions/google-ecommerce';
 import { mapDonationSettings } from 'donate/utils';
 
 export const fetchFundOffers = () => {
@@ -64,12 +65,20 @@ export const selectFrequency = (frequency) => ({
   frequency: frequency,
 });
 
-export const selectAmount = (frequency, amount, isVariableAmount = false) => ({
-  type: types.selectAmount,
-  frequency: frequency,
-  amount: amount,
-  isVariableAmount: isVariableAmount,
-});
+export const selectAmount = (frequency, amount, isVariableAmount = false) => {
+  return (dispatch, getState) => {
+    dispatch({
+      type: types.selectAmount,
+      frequency: frequency,
+      amount: amount,
+      isVariableAmount: isVariableAmount,
+    });
+
+    if (getSetting(state, 'googleEcommerceEnabled')) {
+      dispatch(dispatchGoogleEcommerceEvent('view_item'));
+    }
+  };
+};
 
 export const selectSchedule = (offerPaymentUid) => ({
   type: types.selectSchedule,
