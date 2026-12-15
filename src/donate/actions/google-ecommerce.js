@@ -27,7 +27,7 @@ export const dispatchGoogleEcommerceEvent = (eventName) => {
           }
         }
       }
-    } else if (eventName === 'add_to_cart' || eventName === 'begin_checkout' || eventName === 'purchase') {
+    } else if (['view_item', 'add_to_cart', 'begin_checkout', 'purchase'].includes(eventName)) {
       const offer = getSelectedOffer(state);
       const selection = getDonationPanelSelection(state);
       const amount = Number(selection.amount);
@@ -46,7 +46,7 @@ export const dispatchGoogleEcommerceEvent = (eventName) => {
     const isInIframe = window.self !== window.top;
     if (isInIframe) {
       window.parent.postMessage({ googleEcommerceEvent: event }, '*');
-    } else if (dataLayer) {
+    } else if (window.dataLayer) {
       dataLayer.push({ ecommerce: null }); // Clear the previous ecommerce object.
       dataLayer.push(event);
     } else {
@@ -58,6 +58,7 @@ export const dispatchGoogleEcommerceEvent = (eventName) => {
 function itemForAmount(offer, amount, schedule = undefined) {
   return {
     item_id: `${offer.offerUid}--${amount}`,
+    item_name: offer.name,
     item_category: 'Donation',
     item_category2: offer.frequency === 'recurring' ? 'Recurring' : 'One Time',
     item_variant: schedule,

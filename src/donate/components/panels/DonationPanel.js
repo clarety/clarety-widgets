@@ -20,6 +20,7 @@ export class DonationPanel extends BasePanel {
     const { googleEcommerceEnabled, dispatchGoogleEcommerceEvent } = this.props;
     if (googleEcommerceEnabled) {
       dispatchGoogleEcommerceEvent('view_item_list');
+      dispatchGoogleEcommerceEvent('view_item');
     }
   }
 
