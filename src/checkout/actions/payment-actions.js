@@ -3,10 +3,10 @@ import { setPayment, prepareStripePayment, authoriseStripePayment, setStatus, st
 import { getCart, getSetting } from 'shared/selectors';
 import { fetchSettings } from 'shared/actions';
 import { ClaretyApi } from 'shared/utils/clarety-api';
-import { getJwtSession, isStripe, splitName, convertCountry } from 'shared/utils';
+import { getJwtSession, isStripe, splitName, convertCountry, PaymentGatewayVersion } from 'shared/utils';
 import { setFormData } from 'form/actions';
 import { executeRecaptcha } from 'form/components';
-import { types, createCustomer, updateSale } from 'checkout/actions';
+import { types, createCustomer, updateSale, makeGatewayV2StripeCheckoutPayment } from 'checkout/actions';
 import { getPaymentMethod, getPaymentPostData } from 'checkout/selectors';
 
 // Get all payment methods for the checkout.
@@ -60,16 +60,25 @@ export const makePayment = (paymentData, onPaymentComplete = undefined) => {
 
     const paymentMethod = getPaymentMethod(state, paymentData.type);
 
-    // Prepare payment.
-    const prepared = await dispatch(preparePayment(paymentData, paymentMethod));
-    if (!prepared) return false;
+    if (PaymentGatewayVersion.min(2, 0) && isStripe(paymentMethod)) {
+      // gateway v2 stripe payment.
+      const result = await dispatch(makeGatewayV2StripeCheckoutPayment(paymentData, paymentMethod));
+      if (result.validationErrors) {
+        dispatch(makePaymentFailure(result));
+        return false;
+      }
+    } else {
+      // Prepare payment.
+      const prepared = await dispatch(preparePayment(paymentData, paymentMethod));
+      if (!prepared) return false;
 
-    // Attempt payment.
-    const result = await dispatch(attemptPayment(paymentData, paymentMethod));
-    if (!result) return false;
+      // Attempt payment.
+      const result = await dispatch(attemptPayment(paymentData, paymentMethod));
+      if (!result) return false;
 
-    // Handle result.
-    return await dispatch(handlePaymentResult(result, paymentData, paymentMethod, onPaymentComplete));
+      // Handle result.
+      return await dispatch(handlePaymentResult(result, paymentData, paymentMethod, onPaymentComplete));  
+    }
   };
 };
 

@@ -12,7 +12,6 @@ export const errorsReducer = (state = initialState, action) => {
     case types.updateCustomerRequest:
     case types.fetchShippingOptionsRequest:
     case types.updateSaleRequest:
-    case types.fetchPaymentMethodsRequest:
     case types.makePaymentRequest:
     case types.stripeTokenRequest:
     case types.applyPromoCodeRequest:

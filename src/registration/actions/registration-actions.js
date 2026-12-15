@@ -26,13 +26,6 @@ export const fetchPendingRegistration = () => {
   };
 };
 
-export const showPaymentPanelOnly = () => {
-  return async (dispatch, getState) => {
-    dispatch(removePanels({ exceptForComponent: 'PaymentPanel' }));
-    dispatch(jumpToPanel({ component: 'PaymentPanel' }));
-  };
-};
-
 export const createRegistration = () => {
   return async (dispatch, getState) => {
     const state = getState();
