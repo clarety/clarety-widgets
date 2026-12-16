@@ -4,12 +4,13 @@ import { connect, Provider } from 'react-redux';
 import thunkMiddleware from 'redux-thunk';
 import i18next from 'i18next';
 import BlockUi from 'react-block-ui';
-import { setStatus, setAuth, setPanels, setStore, updateAppSettings, initTrackingData, fetchSettings, initPaymentGateways, onCancelPaymentAuth } from 'shared/actions';
+import { setStatus, setAuth, setPanels, setStore, updateAppSettings, initTrackingData, fetchSettings, initPaymentGateways, onCancelPaymentAuth, jumpToPanel } from 'shared/actions';
 import { getPaymentAuthModalUrl } from 'shared/selectors';
 import { PanelManager, PaymentAuthModal } from 'shared/components';
-import { Resources, getJwtAccount } from 'shared/utils';
+import { Resources, getJwtAccount, PaymentGatewayVersion } from 'shared/utils';
 import { ClaretyApi } from 'shared/utils/clarety-api';
 import { Recaptcha } from 'form/components';
+import { setFormData } from 'form/actions';
 import { rootReducer } from 'update-payment-details/reducers';
 import { settingsMap } from 'update-payment-details/utils';
 
@@ -51,12 +52,15 @@ export class _UpdatePaymentDetailsWidgetRoot extends React.Component {
 
     i18next.init();
 
-    const { updateAppSettings, initTrackingData, setStatus, setStore, fetchSettings, storeUid, initPaymentGateways } = this.props;
+    const { updateAppSettings, initTrackingData, setStatus, setStore, fetchSettings, storeUid, initPaymentGateways, jumpToPanel, setFormData } = this.props;
+
+    PaymentGatewayVersion.initFromWidgetProps(this.props);
 
     updateAppSettings({
       widgetElementId: this.props.elementId,
       allowCatchUpPayment: this.props.allowCatchUpPayment,
       hideCurrencyCode: !!this.props.hideCurrencyCode,
+      confirmPageUrl: this.props.confirmPageUrl,
     });
 
     setStore(storeUid);
@@ -70,6 +74,25 @@ export class _UpdatePaymentDetailsWidgetRoot extends React.Component {
     }
 
     initPaymentGateways();
+
+    // user may have been redirected back to the widget with a status.
+    const urlParams = new URLSearchParams(window.location.search);
+    const confirmStatus = urlParams.get('confirm-status');
+    if (confirmStatus) {
+      if (confirmStatus === 'success') {
+        // fetch confirm results and jump to success panel.
+        const confirmActionAuth = urlParams.get('confirm-action-auth');
+        if (confirmActionAuth) {
+          const response = await ClaretyApi.get('update-payment-details/confirm', { actionKey: confirmActionAuth });
+          if (response && response[0] && response[0].salelinePaymentUids) {
+            setFormData({ salelinePaymentUids: response[0].salelinePaymentUids });
+            jumpToPanel({ component: 'SuccessPanel' });
+          }
+        }
+      } else if (confirmStatus === 'error') {
+        updateAppSettings({ confirmStatus: 'error' });
+      }
+    }
 
     setStatus('ready');
     this.setState({ isInitialising: false });
@@ -153,6 +176,8 @@ const actions = {
   fetchSettings: fetchSettings,
   initPaymentGateways: initPaymentGateways,
   setAuth: setAuth,
+  jumpToPanel: jumpToPanel,
+  setFormData: setFormData,
 };
 
 const UpdatePaymentDetailsWidgetRoot = connect(mapStateToProps, actions)(_UpdatePaymentDetailsWidgetRoot);
