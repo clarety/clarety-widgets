@@ -67,6 +67,8 @@ export const selectFrequency = (frequency) => ({
 
 export const selectAmount = (frequency, amount, isVariableAmount = false) => {
   return (dispatch, getState) => {
+    const state = getState();
+
     dispatch({
       type: types.selectAmount,
       frequency: frequency,
