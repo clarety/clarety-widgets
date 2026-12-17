@@ -6,11 +6,11 @@ import i18next from 'i18next';
 import { Container, Row, Col, Spinner } from 'react-bootstrap';
 import { t } from 'shared/translations';
 import { ClaretyApi } from 'shared/utils/clarety-api';
-import { Resources, getJwtSession, getJwtAccount } from 'shared/utils';
+import { Resources, getJwtSession, getJwtAccount, PaymentGatewayVersion } from 'shared/utils';
 import { PanelManager } from 'shared/components';
-import { setPanels, setClientIds, setAuth, fetchSettings, updateAppSettings, removePanels } from 'shared/actions';
+import { setPanels, setClientIds, setAuth, fetchSettings, updateAppSettings, removePanels, showPaymentPanelOnly } from 'shared/actions';
 import { getIsCartComplete, getCartShippingRequired } from 'shared/selectors';
-import { updateFormData } from 'form/actions';
+import { updateFormData, setErrors } from 'form/actions';
 import { Recaptcha } from 'form/components';
 import { fetchCart, fetchCustomer } from 'checkout/actions';
 import { shouldAllowExpressCheckout } from 'checkout/selectors';
@@ -65,6 +65,8 @@ export class _CheckoutRoot extends React.Component {
   };
 
   async componentDidMount() {
+    PaymentGatewayVersion.initFromWidgetProps(this.props);
+
     // Translations.
     if (i18next.isInitialized) {
       i18next.on('languageChanged', (language) => {
@@ -85,6 +87,7 @@ export class _CheckoutRoot extends React.Component {
       donationOfferId:      this.props.donationOfferId,
       donationOfferUid:     this.props.donationOfferUid,
       reCaptchaKey:         this.props.reCaptchaKey,
+      confirmPageUrl:       this.props.confirmPageUrl,
     });
 
     // Set tracking data.
@@ -104,6 +107,7 @@ export class _CheckoutRoot extends React.Component {
     const jwtSession = getJwtSession();
     if (jwtSession) {
       ClaretyApi.setJwtSession(jwtSession.jwtString);
+      this.props.updateAppSettings({ cartJwt: jwtSession.jwtString });
       await this.props.fetchCart(jwtSession.cartUid);
 
       const state = this.props.store.getState();
@@ -116,6 +120,16 @@ export class _CheckoutRoot extends React.Component {
     }
 
     await this.props.fetchSettings('checkout/', { cartUid: jwtSession.cartUid });
+
+    // Check for payment-failed flag in url.
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('payment-failed') === '1') {
+      // a payment flow using a redirect has failed, and the user has been redirected back to try again.
+      this.props.showPaymentPanelOnly();
+      this.props.setErrors([
+        { message: 'Payment failed, please try again' },
+      ]);
+    }
 
     this.setState({ isReady: true });
   }
@@ -179,6 +193,8 @@ const actions = {
   fetchSettings: fetchSettings,
   fetchCustomer: fetchCustomer,
   removePanels: removePanels,
+  showPaymentPanelOnly: showPaymentPanelOnly,
+  setErrors: setErrors,
 };
 
 export const connectCheckoutRoot = connect(mapStateToProps, actions);

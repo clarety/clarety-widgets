@@ -7,14 +7,14 @@ import { BreakpointProvider } from 'react-socks';
 import BlockUi from 'react-block-ui';
 import 'react-block-ui/style.css';
 import { t } from 'shared/translations';
-import { statuses, setPanels, setClientIds, setAuth, initTrackingData, fetchSettings, updateAppSettings } from 'shared/actions';
+import { statuses, setPanels, setClientIds, setAuth, initTrackingData, fetchSettings, updateAppSettings, showPaymentPanelOnly } from 'shared/actions';
 import { PanelManager } from 'shared/components';
 import { ClaretyApi } from 'shared/utils/clarety-api';
 import { Resources, getJwtAccount, PaymentGatewayVersion, getJwtSession } from 'shared/utils';
 import { setErrors } from 'form/actions';
 import { SuggestedAmount, SuggestedAmountLg, VariableAmount, VariableAmountLg, SuggestedAmountPriceOnly } from 'donate/components';
 import { MiniCart, MiniCartBrand, BusyOverlay } from 'registration/components';
-import { fetchEvents, fetchFullEvent, fetchAuthCustomer, setFundraising, fetchPendingRegistration, showPaymentPanelOnly } from 'registration/actions';
+import { fetchEvents, fetchFullEvent, fetchAuthCustomer, setFundraising, fetchPendingRegistration } from 'registration/actions';
 import { rootReducer } from 'registration/reducers';
 import { RegistrationApi } from 'registration/utils';
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Form, Row, Col } from 'react-bootstrap';
+import { Form, Row, Col, Alert } from 'react-bootstrap';
 import { t } from 'shared/translations';
 import { BasePanel, PanelContainer, PanelHeader, PanelBody, PanelFooter } from 'shared/components';
 import { SubmitButton, BackButton } from 'form/components';
@@ -22,7 +22,9 @@ export class SelectRecurrencePanel extends BasePanel {
       return;
     }
 
-    const { onSubmit, nextPanel } = this.props;
+    const { onSubmit, nextPanel, clearConfirmStatus } = this.props;
+
+    clearConfirmStatus();
 
     const isValid = this.validate();
     if (!isValid) return;
@@ -93,6 +95,7 @@ export class SelectRecurrencePanel extends BasePanel {
     return (
       <form onSubmit={this.onPressNext}>
         <PanelContainer layout={layout} status="edit" className="select-recurrence-panel">
+          {this.renderConfirmStatus()}
           {this.renderHeader()}
 
           <PanelBody layout={layout} status="edit" isBusy={isBusy}>
@@ -258,5 +261,19 @@ export class SelectRecurrencePanel extends BasePanel {
         </Form.Row>
       </PanelFooter>
     );
+  }
+
+  renderConfirmStatus() {
+    const { confirmStatus } = this.props;
+
+    if (confirmStatus === 'error') {
+      return (
+        <Alert variant="danger" className="mt-3 mx-3">
+          {t('update-payment-details-failed', 'Failed to update payment details, please try again')}
+        </Alert>
+      );
+    } else {
+      return null;
+    }
   }
 }

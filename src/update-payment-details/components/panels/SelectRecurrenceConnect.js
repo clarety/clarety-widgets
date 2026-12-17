@@ -1,4 +1,5 @@
 import { getFormData, getSetting } from 'shared/selectors';
+import { updateAppSettings } from 'shared/actions';
 import { updateFormData, setErrors } from 'form/actions';
 
 export class SelectRecurrenceConnect {
@@ -7,6 +8,7 @@ export class SelectRecurrenceConnect {
       recurringDonations: getSetting(state, 'recurringDonations'),
       customerName: getSetting(state, 'customerName'),
       hasAuthError: getSetting(state, 'hasAuthError'),
+      confirmStatus: getSetting(state, 'confirmStatus'),
       formData: getFormData(state),
     };
   };
@@ -15,5 +17,6 @@ export class SelectRecurrenceConnect {
     onSubmit: () => async () => true,
     updateFormData: updateFormData,
     setErrors: setErrors,
+    clearConfirmStatus: () => updateAppSettings({ confirmStatus: undefined }),
   };
 }

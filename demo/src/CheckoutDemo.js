@@ -77,6 +77,8 @@ export default class CheckoutDemo extends React.Component {
     return (
       <div className="checkout">
         <Checkout
+          paymentGatewayVersion={{ major: 2, minor: 0 }}
+
           // addressFinderKey="ADDRESSFINDER_DEMO_KEY"
           // defaultCountry="NZ"
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { Form, Row, Col } from 'react-bootstrap';
 import { t } from 'shared/translations';
 import { _PaymentPanel as BasePaymentPanel, PanelBody, PanelFooter, injectStripe, Currency } from 'shared/components';
+import { PaymentGatewayVersion } from 'shared/utils';
 import { SubmitButton, BackButton, CurrencyInput, FormElement } from 'form/components';
 import { StripePaymentForm } from 'checkout/components/misc/StripePaymentForm';
 import { DonationList } from 'update-payment-details/components';
@@ -83,10 +84,14 @@ export class _PaymentDetailsPanel extends BasePaymentPanel {
         layout="accordion"
         onChange={(event) => {
           // check if the selected payment type allows catch up payments.
-          if (paymentMethod.catchUpPaymentTypes) {
+          const catchUpPaymentTypes = PaymentGatewayVersion.min(2, 0)
+            ? paymentMethod.additionalSettings.catchUpPaymentTypes
+            : paymentMethod.catchUpPaymentTypes;
+          
+          if (catchUpPaymentTypes) {
             const selectedPaymentType = event?.value?.type;
             if (selectedPaymentType) {
-              const allowCatchUpForPaymentType = paymentMethod.catchUpPaymentTypes.includes(selectedPaymentType);
+              const allowCatchUpForPaymentType = catchUpPaymentTypes.includes(selectedPaymentType);
               this.setState({ disableCatchUpForPaymentType: !allowCatchUpForPaymentType });
             }
           }

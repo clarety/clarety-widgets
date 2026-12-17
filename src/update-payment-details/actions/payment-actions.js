@@ -1,37 +1,47 @@
 import { ClaretyApi } from 'shared/utils/clarety-api';
 import { setPayment, prepareStripePayment, setStatus, statuses, updateAppSettings, fetchSettings, clearRecaptcha } from 'shared/actions';
-import { isStripe, isHkDirectDebit, isXendit, isXenditCard } from 'shared/utils';
+import { isStripe, isHkDirectDebit, isXendit, isXenditCard, PaymentGatewayVersion } from 'shared/utils';
 import { setErrors } from 'form/actions';
 import { getPaymentMethod } from 'donate/selectors';
 import { makePaymentFailure, handleHKDirectDebitAuthorise, prepareXenditCardPayment, authoriseXenditPayment } from 'donate/actions';
 import { getUpdatePaymentDetailsPostData } from 'update-payment-details/selectors';
 import { settingsMap } from 'update-payment-details/utils';
 import { getCart, getCurrency } from 'shared/selectors';
+import { makeGatewayV2StripeUpdatePaymentDetails } from 'update-payment-details/actions';
 
 export const updatePaymentDetails = (paymentData) => {
   return async (dispatch, getState) => {
     dispatch(setStatus(statuses.busy));
 
     const state = getState();
-
     const paymentMethod = getPaymentMethod(state, paymentData.type);
 
-    // Prepare payment details.
-    const prepared = await dispatch(preparePaymentDetails(paymentData, paymentMethod));
-    if (!prepared) {
-      dispatch(setStatus(statuses.ready));
-      return false;
-    }
+    if (PaymentGatewayVersion.min(2, 0) && isStripe(paymentMethod)) {
+      // gateway v2 stripe.
+      const result = await dispatch(makeGatewayV2StripeUpdatePaymentDetails(paymentData, paymentMethod));
+      if (result.validationErrors) {
+        dispatch(setErrors(result.validationErrors));
+        dispatch(setStatus(statuses.ready));
+        return false;
+      }
+    } else {
+      // Prepare payment details.
+      const prepared = await dispatch(preparePaymentDetails(paymentData, paymentMethod));
+      if (!prepared) {
+        dispatch(setStatus(statuses.ready));
+        return false;
+      }
 
-    // Attempt payment details update.
-    const result = await dispatch(attemptUpdate(paymentData, paymentMethod));
-    if (!result) {
-      dispatch(setStatus(statuses.ready));
-      return false;
-    }
+      // Attempt payment details update.
+      const result = await dispatch(attemptUpdate(paymentData, paymentMethod));
+      if (!result) {
+        dispatch(setStatus(statuses.ready));
+        return false;
+      }
 
-    // Handle result.
-    return await dispatch(handleResult(result, paymentData, paymentMethod));
+      // Handle result.
+      return await dispatch(handleResult(result, paymentData, paymentMethod));
+    }
   };
 };
 

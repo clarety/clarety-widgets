@@ -1,4 +1,4 @@
-import { getSetting, getCart, getPanelManager, getRecaptcha } from 'shared/selectors';
+import { getSetting, getCart, getPanelManager, getRecaptcha, getStatus } from 'shared/selectors';
 
 export const getCartSummaryMode = (state) => {
   const panels = getPanelManager(state);
@@ -26,12 +26,15 @@ export const getSelectedShippingOptionLabel = (state) => {
 export const getPaymentMethods = (state) => {
   const availableMethods = getSetting(state, 'paymentMethods');
   const allowedMethods = getCart(state).paymentMethods;
+  const status = getStatus(state);
 
   if (!availableMethods) return null;
 
-  // Return all methods if we don't know which are allowed yet.
+  // We don't know which payment methods are allowed yet.
   if (!allowedMethods || !allowedMethods.length) {
-    return availableMethods;
+    return status === 'busy'
+      ? []
+      : availableMethods;
   }
 
   // Filter out any methods that aren't allowed.

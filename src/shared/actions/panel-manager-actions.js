@@ -46,3 +46,10 @@ export const jumpToPanel = ({ component, atIndex }) => {
     }
   };
 };
+
+export const showPaymentPanelOnly = () => {
+  return async (dispatch, getState) => {
+    dispatch(removePanels({ exceptForComponent: 'PaymentPanel' }));
+    dispatch(jumpToPanel({ component: 'PaymentPanel' }));
+  };
+};
